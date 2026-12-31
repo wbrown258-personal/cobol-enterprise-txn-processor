@@ -182,9 +182,11 @@ public class BatchController {
     }
 
     private Path resolveWithinInputDir(Path baseDir, String requestedPath, String defaultFilename) {
-        Path candidate = (requestedPath == null || requestedPath.isBlank())
-                ? baseDir.resolve(defaultFilename)
-                : baseDir.resolve(requestedPath);
+        if (requestedPath == null || requestedPath.isBlank()) {
+            return baseDir.resolve(defaultFilename).toAbsolutePath().normalize();
+        }
+        Path direct = Path.of(requestedPath).toAbsolutePath().normalize();
+        Path candidate = direct.startsWith(baseDir) ? direct : baseDir.resolve(requestedPath);
         Path normalized = candidate.toAbsolutePath().normalize();
         if (!normalized.startsWith(baseDir)) {
             throw new ResponseStatusException(
