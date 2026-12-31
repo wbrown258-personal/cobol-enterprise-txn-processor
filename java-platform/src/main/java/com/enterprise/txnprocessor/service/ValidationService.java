@@ -139,7 +139,7 @@ public class ValidationService {
         }
 
         // 4200-VALIDATE-AMOUNT
-        if (txn.getAmount().compareTo(BigDecimal.ZERO) == 0) {
+        if (txn.getAmount() == null || txn.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             return new ValidationError("E08", "E", "Transaction amount is zero or invalid", "N");
         }
         if (txn.getAmount().compareTo(properties.getThresholds().getMaxAmount()) > 0) {
