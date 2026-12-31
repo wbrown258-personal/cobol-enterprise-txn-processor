@@ -136,6 +136,12 @@ class RegulatoryAndAuditServiceTest {
 
             StepResult tampered = auditService.verifyMasterChain(runId, "20260331", "120000");
             assertThat(tampered.returnCode()).isEqualTo(12);
+
+            // Blank HMAC secret fails fast when HMAC signing is enabled
+            properties.getAudit().setHmacSecret("");
+            org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                    auditHashService.computeHmacChain(1, "TXNVAL00", "VAL", 7, "ACCT00000001", "500.00", ""))
+                    .isInstanceOf(IllegalStateException.class);
         } finally {
             properties.getAudit().setHmacEnabled(prev);
             properties.getAudit().setHmacSecret(prevSecret);

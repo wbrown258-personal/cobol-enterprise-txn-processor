@@ -50,4 +50,32 @@ class PipelineOrchestratorTest {
         verify(rpt, never()).execute(anyString(), anyString(), anyString());
         verify(aud, never()).execute(anyString(), anyString(), anyString());
     }
+
+    @Test
+    void marksBatchFailedWhenStageThrows() {
+        ValidationService val = mock(ValidationService.class);
+        ProcessingService prc = mock(ProcessingService.class);
+        LedgerService ldg = mock(LedgerService.class);
+        ReconciliationService rec = mock(ReconciliationService.class);
+        RegulatoryReportService rpt = mock(RegulatoryReportService.class);
+        AuditService aud = mock(AuditService.class);
+        BatchRunRepository runRepo = mock(BatchRunRepository.class);
+        ReportExportAdapter exportAdapter = mock(ReportExportAdapter.class);
+        PipelineProperties props = new PipelineProperties();
+        props.setExportFiles(false);
+
+        when(runRepo.findById(anyString())).thenReturn(Optional.empty());
+        when(val.execute(anyString(), anyString(), anyString()))
+                .thenThrow(new RuntimeException("db failure"));
+
+        PipelineOrchestrator orchestrator = new PipelineOrchestrator(
+                val, prc, ldg, rec, rpt, aud, runRepo, exportAdapter, props, new ObjectMapper());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                orchestrator.runPipeline("run-fail", "20260331", "120000", null))
+                .isInstanceOf(RuntimeException.class);
+
+        verify(runRepo, atLeastOnce()).save(argThat(run ->
+                "FAILED".equals(run.getStatus()) && "TXNVAL00".equals(run.getAbortedAtStep())));
+    }
 }

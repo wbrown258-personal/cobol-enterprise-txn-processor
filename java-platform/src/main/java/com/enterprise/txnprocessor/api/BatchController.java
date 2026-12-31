@@ -12,6 +12,7 @@ import com.enterprise.txnprocessor.fixedwidth.FileImportAdapter;
 import com.enterprise.txnprocessor.repository.*;
 import com.enterprise.txnprocessor.service.AuditService;
 import com.enterprise.txnprocessor.service.PipelineOrchestrator;
+import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Valid;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -239,6 +240,11 @@ public class BatchController {
     ) {
         ensureBatchExists(batchRunId);
         return auditRepository.findByBatchRunIdAndStageOrderBySequenceNumAsc(batchRunId, stage);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<Map<String, String>> handleConstraintViolation(ConstraintViolationException ex) {
+        return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
     }
 
     private void ensureBatchExists(String batchRunId) {

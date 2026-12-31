@@ -173,9 +173,9 @@ class CobolGoldenFileParityTest {
     private String normalizeReport(String content) {
         return content.replace("\r\n", "\n")
                 .lines()
-                .map(line -> line.replaceFirst("Run Date: \\d{4}-\\d{2}-\\d{2}  Run Time: \\d{2}:\\d{2}:\\d{2}",
+                .map(line -> line.replaceFirst("Run Date:\\s+\\d{4}-\\d{2}-\\d{2}\\s+Run Time:\\s+\\d{2}:\\d{2}:\\d{2}",
                         "Run Date: YYYY-MM-DD  Run Time: HH:MM:SS"))
-                .map(line -> line.replaceFirst("Generated: \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}",
+                .map(line -> line.replaceFirst("Generated:\\s+\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}",
                         "Generated: YYYY-MM-DD HH:MM:SS"))
                 .map(line -> line.replaceAll("\\s+$", ""))
                 .collect(Collectors.joining("\n"));

@@ -12,11 +12,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@TestPropertySource(properties = "pipeline.export-files=false")
 class BatchControllerTest {
 
     @Autowired private MockMvc mockMvc;
@@ -87,5 +89,32 @@ class BatchControllerTest {
         mockMvc.perform(get("/api/v1/batches/{id}/audit", batchRunId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(5));
+
+        // Repeated /run on already-completed batch returns 409 Conflict
+        mockMvc.perform(post("/api/v1/batches/{id}/run", batchRunId))
+                .andExpect(status().isConflict());
+
+        // Path traversal in /import returns 400 Bad Request
+        mockMvc.perform(post("/api/v1/batches/{id}/import", batchRunId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"accountsFile\":\"../../etc/passwd\"}"))
+                .andExpect(status().isBadRequest());
+
+        // Overlength account number returns 400 Bad Request (not silently truncated)
+        mockMvc.perform(post("/api/v1/batches/{id}/transactions", batchRunId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                [{
+                                  "sequenceNum": 99,
+                                  "date": "20260331",
+                                  "time": "100000",
+                                  "type": "DEP",
+                                  "sourceAccount": "ACCT000000019999",
+                                  "amount": 100.00,
+                                  "currency": "USD",
+                                  "batchId": 1
+                                }]
+                                """))
+                .andExpect(status().isBadRequest());
     }
 }

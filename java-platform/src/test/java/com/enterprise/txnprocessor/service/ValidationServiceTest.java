@@ -70,6 +70,25 @@ class ValidationServiceTest {
     }
 
     @Test
+    void rejectsNegativeAmountsAndDuplicateAfterRejectedAdjustment() {
+        String runId = UUID.randomUUID().toString();
+        seedAccount(runId, 1, "ACCT00000001", "A", "USD");
+        // Negative amount -> E08
+        seedTxn(runId, 1, 200, "WDR", "ACCT00000001", "", "-50.00", "USD", "");
+        // ADJ missing reason -> E08, but sequence 201 recorded as seen
+        seedTxn(runId, 2, 201, "ADJ", "ACCT00000001", "", "25.00", "USD", "");
+        // Later DEP reusing sequence 201 -> E06 duplicate (matching COBOL)
+        seedTxn(runId, 3, 201, "DEP", "ACCT00000001", "", "25.00", "USD", "");
+
+        StepResult res = validationService.execute(runId, "20260331", "120000");
+        assertThat(res.returnCode()).isEqualTo(4);
+        assertThat(res.metrics().get("recordsValid")).isEqualTo(0L);
+        assertThat(errorRepository.findByBatchRunIdOrderByIdAsc(runId))
+                .extracting(ErrorEntity::getCode)
+                .containsExactly("E08", "E08", "E06");
+    }
+
+    @Test
     void returnsRc0WhenAllValid() {
         String runId = UUID.randomUUID().toString();
         seedAccount(runId, 1, "ACCT00000001", "A", "USD");
