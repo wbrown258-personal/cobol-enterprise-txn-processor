@@ -1,0 +1,91 @@
+package com.enterprise.txnprocessor.api;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class BatchControllerTest {
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private ObjectMapper objectMapper;
+
+    @Test
+    void fullRestLifecycleAndActuatorHealth() throws Exception {
+        mockMvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+
+        MvcResult created = mockMvc.perform(post("/api/v1/batches"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        JsonNode createdJson = objectMapper.readTree(created.getResponse().getContentAsString());
+        String batchRunId = createdJson.get("batchRunId").asText();
+
+        String accountsJson = """
+                [{
+                  "accountNum": "ACCT00000001",
+                  "accountName": "ACME CORP",
+                  "accountType": "CHK",
+                  "tier": "P",
+                  "status": "A",
+                  "currency": "USD",
+                  "openingBalance": 50000.00,
+                  "dailyXfrLimit": 100000.00,
+                  "overdraftLimit": 5000.00,
+                  "riskWeight": 0.50,
+                  "sectorCode": "TECH"
+                }]
+                """;
+        mockMvc.perform(post("/api/v1/batches/{id}/accounts", batchRunId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(accountsJson))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.accountsAdded").value(1));
+
+        String txnsJson = """
+                [{
+                  "sequenceNum": 1,
+                  "date": "20260331",
+                  "time": "100000",
+                  "type": "DEP",
+                  "sourceAccount": "ACCT00000001",
+                  "amount": 15000.00,
+                  "currency": "USD",
+                  "description": "API WIRE DEPOSIT",
+                  "batchId": 1
+                }]
+                """;
+        mockMvc.perform(post("/api/v1/batches/{id}/transactions", batchRunId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(txnsJson))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.transactionsAdded").value(1));
+
+        mockMvc.perform(post("/api/v1/batches/{id}/run", batchRunId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SUCCESS"))
+                .andExpect(jsonPath("$.finalReturnCode").value(0))
+                .andExpect(jsonPath("$.steps.length()").value(6));
+
+        mockMvc.perform(get("/api/v1/batches/{id}/accounts", batchRunId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].currentBalance").value(65000.00));
+
+        mockMvc.perform(get("/api/v1/batches/{id}/audit", batchRunId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(5));
+    }
+}

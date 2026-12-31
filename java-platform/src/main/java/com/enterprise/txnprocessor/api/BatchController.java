@@ -1,0 +1,231 @@
+package com.enterprise.txnprocessor.api;
+
+import static com.enterprise.txnprocessor.fixedwidth.CobolFormatting.padRight;
+import static com.enterprise.txnprocessor.fixedwidth.CobolFormatting.truncate;
+
+import com.enterprise.txnprocessor.api.dto.BatchDtos.*;
+import com.enterprise.txnprocessor.config.PipelineProperties;
+import com.enterprise.txnprocessor.domain.AccountRecord;
+import com.enterprise.txnprocessor.domain.TransactionRecord;
+import com.enterprise.txnprocessor.entity.*;
+import com.enterprise.txnprocessor.fixedwidth.FileImportAdapter;
+import com.enterprise.txnprocessor.repository.*;
+import com.enterprise.txnprocessor.service.AuditService;
+import com.enterprise.txnprocessor.service.PipelineOrchestrator;
+import jakarta.validation.Valid;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/api/v1/batches")
+public class BatchController {
+
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyyMMdd");
+    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HHmmss");
+
+    private final BatchRunRepository batchRunRepository;
+    private final AccountRepository accountRepository;
+    private final TransactionRepository transactionRepository;
+    private final ErrorRepository errorRepository;
+    private final ExceptionRepository exceptionRepository;
+    private final AuditRepository auditRepository;
+    private final FileImportAdapter fileImportAdapter;
+    private final PipelineOrchestrator orchestrator;
+    private final PipelineProperties properties;
+
+    public BatchController(
+            BatchRunRepository batchRunRepository,
+            AccountRepository accountRepository,
+            TransactionRepository transactionRepository,
+            ErrorRepository errorRepository,
+            ExceptionRepository exceptionRepository,
+            AuditRepository auditRepository,
+            FileImportAdapter fileImportAdapter,
+            PipelineOrchestrator orchestrator,
+            PipelineProperties properties
+    ) {
+        this.batchRunRepository = batchRunRepository;
+        this.accountRepository = accountRepository;
+        this.transactionRepository = transactionRepository;
+        this.errorRepository = errorRepository;
+        this.exceptionRepository = exceptionRepository;
+        this.auditRepository = auditRepository;
+        this.fileImportAdapter = fileImportAdapter;
+        this.orchestrator = orchestrator;
+        this.properties = properties;
+    }
+
+    @PostMapping
+    public ResponseEntity<CreateBatchResponse> createBatch() {
+        String id = UUID.randomUUID().toString();
+        LocalDateTime now = LocalDateTime.now();
+        BatchRunEntity entity = new BatchRunEntity();
+        entity.setBatchRunId(id);
+        entity.setRunDate(now.format(DATE_FMT));
+        entity.setRunTime(now.format(TIME_FMT));
+        entity.setStatus("CREATED");
+        entity.setCreatedAt(Instant.now());
+        batchRunRepository.save(entity);
+        return ResponseEntity.status(HttpStatus.CREATED).body(new CreateBatchResponse(id, "CREATED"));
+    }
+
+    @GetMapping
+    public List<BatchRunEntity> listBatches() {
+        return batchRunRepository.findAllByOrderByCreatedAtDesc();
+    }
+
+    @GetMapping("/{batchRunId}")
+    public BatchRunEntity getBatch(@PathVariable String batchRunId) {
+        return batchRunRepository.findById(batchRunId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Batch run not found"));
+    }
+
+    @PostMapping("/{batchRunId}/accounts")
+    public ResponseEntity<Map<String, Object>> submitAccounts(
+            @PathVariable String batchRunId,
+            @Valid @RequestBody List<AccountSubmission> submissions
+    ) {
+        ensureBatchExists(batchRunId);
+        int order = (int) accountRepository.countByBatchRunId(batchRunId);
+        for (AccountSubmission s : submissions) {
+            order++;
+            AccountRecord rec = new AccountRecord(
+                    padRight(s.accountNum(), 12),
+                    padRight(s.accountName(), 30),
+                    padRight(s.accountType(), 3),
+                    padRight(s.tier(), 1),
+                    padRight(s.status(), 1),
+                    padRight(s.currency(), 3),
+                    truncate(s.openingBalance(), 2),
+                    truncate(s.openingBalance(), 2),
+                    BigDecimal.ZERO.setScale(2),
+                    BigDecimal.ZERO.setScale(2),
+                    0,
+                    BigDecimal.ZERO.setScale(2),
+                    truncate(s.dailyXfrLimit() != null ? s.dailyXfrLimit() : BigDecimal.ZERO, 2),
+                    truncate(s.overdraftLimit() != null ? s.overdraftLimit() : BigDecimal.ZERO, 2),
+                    truncate(s.riskWeight() != null ? s.riskWeight() : BigDecimal.ONE, 2),
+                    padRight(s.sectorCode() != null ? s.sectorCode() : "FINA", 4),
+                    padRight(s.openDate() != null ? s.openDate() : "20200101", 8),
+                    padRight(s.openDate() != null ? s.openDate() : "20200101", 8),
+                    padRight(s.branchCode() != null ? s.branchCode() : "BR001", 6)
+            );
+            accountRepository.save(AccountEntity.fromRecord(batchRunId, order, rec));
+        }
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(Map.of("batchRunId", batchRunId, "accountsAdded", submissions.size()));
+    }
+
+    @PostMapping("/{batchRunId}/transactions")
+    public ResponseEntity<Map<String, Object>> submitTransactions(
+            @PathVariable String batchRunId,
+            @Valid @RequestBody List<TransactionSubmission> submissions
+    ) {
+        ensureBatchExists(batchRunId);
+        int order = (int) transactionRepository.countByBatchRunId(batchRunId);
+        for (TransactionSubmission s : submissions) {
+            order++;
+            TransactionRecord rec = new TransactionRecord(
+                    s.sequenceNum(),
+                    padRight(s.date(), 8),
+                    padRight(s.time(), 6),
+                    padRight(s.type(), 3),
+                    padRight(s.sourceAccount(), 12),
+                    padRight(s.targetAccount() != null ? s.targetAccount() : "", 12),
+                    truncate(s.amount(), 2),
+                    padRight(s.currency(), 3),
+                    padRight(s.description() != null ? s.description() : "", 40),
+                    padRight(s.operatorId() != null ? s.operatorId() : "API", 8),
+                    padRight(s.branchCode() != null ? s.branchCode() : "BR001", 6),
+                    padRight(s.reasonCode() != null ? s.reasonCode() : "", 4),
+                    "P",
+                    "   ",
+                    s.batchId(),
+                    " ".repeat(16)
+            );
+            transactionRepository.save(TransactionEntity.fromRecord(batchRunId, order, rec));
+        }
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(Map.of("batchRunId", batchRunId, "transactionsAdded", submissions.size()));
+    }
+
+    @PostMapping("/{batchRunId}/import")
+    public ImportFilesResponse importLegacyFiles(
+            @PathVariable String batchRunId,
+            @RequestBody(required = false) ImportFilesRequest request
+    ) throws IOException {
+        ensureBatchExists(batchRunId);
+        Path defaultDir = Path.of(properties.getInputDir());
+        Path acctPath = (request != null && request.accountsFile() != null)
+                ? Path.of(request.accountsFile())
+                : defaultDir.resolve("accounts.dat");
+        Path txnPath = (request != null && request.transactionsFile() != null)
+                ? Path.of(request.transactionsFile())
+                : defaultDir.resolve("transactions.dat");
+        int accts = fileImportAdapter.importAccounts(batchRunId, acctPath);
+        int txns = fileImportAdapter.importTransactions(batchRunId, txnPath);
+        return new ImportFilesResponse(batchRunId, accts, txns);
+    }
+
+    @PostMapping("/{batchRunId}/run")
+    public PipelineOrchestrator.PipelineExecutionResult runBatch(@PathVariable String batchRunId) {
+        ensureBatchExists(batchRunId);
+        return orchestrator.runPipeline(batchRunId);
+    }
+
+    @GetMapping("/{batchRunId}/accounts")
+    public List<AccountEntity> getAccounts(@PathVariable String batchRunId) {
+        ensureBatchExists(batchRunId);
+        return accountRepository.findByBatchRunIdOrderByLineOrderAsc(batchRunId);
+    }
+
+    @GetMapping("/{batchRunId}/transactions")
+    public List<TransactionEntity> getTransactions(
+            @PathVariable String batchRunId,
+            @RequestParam(required = false) String status
+    ) {
+        ensureBatchExists(batchRunId);
+        if (status != null && !status.isBlank()) {
+            return transactionRepository.findByBatchRunIdAndStatusOrderByLineOrderAsc(batchRunId, status);
+        }
+        return transactionRepository.findByBatchRunIdOrderByLineOrderAsc(batchRunId);
+    }
+
+    @GetMapping("/{batchRunId}/errors")
+    public List<ErrorEntity> getErrors(@PathVariable String batchRunId) {
+        ensureBatchExists(batchRunId);
+        return errorRepository.findByBatchRunIdOrderByIdAsc(batchRunId);
+    }
+
+    @GetMapping("/{batchRunId}/exceptions")
+    public List<ExceptionEntity> getExceptions(@PathVariable String batchRunId) {
+        ensureBatchExists(batchRunId);
+        return exceptionRepository.findByBatchRunIdOrderByIdAsc(batchRunId);
+    }
+
+    @GetMapping("/{batchRunId}/audit")
+    public List<AuditEntity> getAuditTrail(
+            @PathVariable String batchRunId,
+            @RequestParam(defaultValue = AuditService.MASTER_STAGE) String stage
+    ) {
+        ensureBatchExists(batchRunId);
+        return auditRepository.findByBatchRunIdAndStageOrderBySequenceNumAsc(batchRunId, stage);
+    }
+
+    private void ensureBatchExists(String batchRunId) {
+        if (!batchRunRepository.existsById(batchRunId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Batch run not found: " + batchRunId);
+        }
+    }
+}
