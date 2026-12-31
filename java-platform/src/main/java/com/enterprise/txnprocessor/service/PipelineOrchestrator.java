@@ -15,6 +15,7 @@ import java.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 /**
@@ -76,22 +77,7 @@ public class PipelineOrchestrator {
     public PipelineExecutionResult runPipeline(String batchRunId, String runDate, String runTime, Path exportDirOverride) {
         MDC.put("batchRunId", batchRunId);
         try {
-            BatchRunEntity run = batchRunRepository.findById(batchRunId).orElseGet(() -> {
-                BatchRunEntity e = new BatchRunEntity();
-                e.setBatchRunId(batchRunId);
-                e.setStatus("CREATED");
-                e.setCreatedAt(Instant.now());
-                return e;
-            });
-            if (!"CREATED".equals(run.getStatus())) {
-                throw new IllegalStateException(
-                        "Batch run " + batchRunId + " cannot be executed again (current status: " + run.getStatus() + ")");
-            }
-            run.setRunDate(runDate);
-            run.setRunTime(runTime);
-            run.setStatus("RUNNING");
-            run.setAbortedAtStep(null);
-            batchRunRepository.save(run);
+            BatchRunEntity run = claimBatchRun(batchRunId, runDate, runTime);
 
             List<StepResult> executedSteps = new ArrayList<>();
             Map<String, String> reports = new LinkedHashMap<>();
@@ -166,6 +152,31 @@ public class PipelineOrchestrator {
             );
         } finally {
             MDC.remove("batchRunId");
+        }
+    }
+
+    private BatchRunEntity claimBatchRun(String batchRunId, String runDate, String runTime) {
+        if (batchRunRepository.existsById(batchRunId)) {
+            int updated = batchRunRepository.claimForExecution(batchRunId, runDate, runTime);
+            if (updated == 0) {
+                throw new IllegalStateException(
+                        "Batch run " + batchRunId + " has already been started or completed");
+            }
+            return batchRunRepository.findById(batchRunId).orElseThrow();
+        }
+        BatchRunEntity created = new BatchRunEntity();
+        created.setBatchRunId(batchRunId);
+        created.setRunDate(runDate);
+        created.setRunTime(runTime);
+        created.setStatus("RUNNING");
+        created.setAbortedAtStep(null);
+        created.setCreatedAt(Instant.now());
+        try {
+            batchRunRepository.saveAndFlush(created);
+            return created;
+        } catch (DataIntegrityViolationException ex) {
+            throw new IllegalStateException(
+                    "Batch run " + batchRunId + " was concurrently started by another request", ex);
         }
     }
 
