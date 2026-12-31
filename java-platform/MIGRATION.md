@@ -126,12 +126,12 @@ docker build -t enterprise/txn-processor:1.0.0 .
 docker run -p 8080:8080 enterprise/txn-processor:1.0.0
 ```
 
-### REST API Endpoints
-- `POST /api/v1/batches` — Create a new batch run
-- `POST /api/v1/batches/{id}/accounts` — Submit accounts (JSON)
-- `POST /api/v1/batches/{id}/transactions` — Submit transactions (JSON)
-- `POST /api/v1/batches/{id}/import` — Import legacy fixed-width `accounts.dat` & `transactions.dat`
-- `POST /api/v1/batches/{id}/run` — Execute the 6-stage pipeline with JCL `COND=(8,LT)` gating
-- `GET /api/v1/batches`, `GET /api/v1/batches/{id}` — Query batch runs and step results
-- `GET /api/v1/batches/{id}/{accounts,transactions,errors,exceptions,audit}` — Query persisted results
-- `GET /actuator/health`, `GET /actuator/metrics` — Cloud-native health & metrics
+### REST API Endpoints & OAuth2/JWT Authentication
+All `/api/v1/batches/**` endpoints are protected by Spring Security's stateless OAuth2/JWT Resource Server (`SecurityConfig`). Configure your OIDC/OAuth2 provider via standard Spring Boot environment variables:
+- `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI` (or `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI`)
+
+Required JWT scopes:
+- `batch:read` (or `batch:write` / `batch:run` / `batch:admin`) — `GET /api/v1/batches`, `GET /api/v1/batches/{id}`, `GET /api/v1/batches/{id}/{accounts,transactions,errors,exceptions,audit}`
+- `batch:write` (or `batch:admin`) — `POST /api/v1/batches`, `POST /api/v1/batches/{id}/{accounts,transactions,import}`
+- `batch:run` (or `batch:admin`) — `POST /api/v1/batches/{id}/run`
+- Public (unauthenticated): `GET /actuator/health`, `GET /actuator/health/**`, `GET /actuator/info` (for container readiness/liveness probes); other actuator endpoints require authentication.
