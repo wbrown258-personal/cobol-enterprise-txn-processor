@@ -2,6 +2,7 @@ package com.enterprise.txnprocessor.api;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -52,6 +53,12 @@ class BatchControllerTest {
                 .andReturn();
         String batchRunId = objectMapper.readTree(created.getResponse().getContentAsString())
                 .get("batchRunId").asText();
+
+        // Authenticated token without batch scopes cannot probe batch existence via HEAD or GET
+        mockMvc.perform(head("/api/v1/batches/{id}", batchRunId).with(jwt()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/batches/{id}", batchRunId).with(jwt()))
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(post("/api/v1/batches/{id}/run", batchRunId)
                         .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_batch:write"))))

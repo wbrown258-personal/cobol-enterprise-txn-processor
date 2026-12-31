@@ -27,6 +27,8 @@ public class SecurityConfig {
                         .hasAnyAuthority("SCOPE_batch:write", "SCOPE_batch:admin")
                         .requestMatchers(HttpMethod.GET, "/api/v1/batches", "/api/v1/batches/**")
                         .hasAnyAuthority("SCOPE_batch:read", "SCOPE_batch:write", "SCOPE_batch:run", "SCOPE_batch:admin")
+                        .requestMatchers(HttpMethod.HEAD, "/api/v1/batches", "/api/v1/batches/**")
+                        .hasAnyAuthority("SCOPE_batch:read", "SCOPE_batch:write", "SCOPE_batch:run", "SCOPE_batch:admin")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
                 .build();
