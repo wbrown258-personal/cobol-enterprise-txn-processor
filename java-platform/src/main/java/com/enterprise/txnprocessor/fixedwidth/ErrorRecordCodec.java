@@ -4,6 +4,7 @@ import static com.enterprise.txnprocessor.fixedwidth.CobolFormatting.*;
 
 import com.enterprise.txnprocessor.domain.ErrorRecord;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -55,7 +56,7 @@ public class ErrorRecordCodec {
     }
 
     public List<ErrorRecord> readFile(Path path) throws IOException {
-        return Files.readAllLines(path).stream()
+        return Files.readAllLines(path, StandardCharsets.ISO_8859_1).stream()
                 .filter(l -> !l.isEmpty())
                 .map(this::parse)
                 .toList();
@@ -64,6 +65,6 @@ public class ErrorRecordCodec {
     public void writeFile(Path path, List<ErrorRecord> records) throws IOException {
         Files.createDirectories(path.getParent());
         List<String> lines = records.stream().map(this::format).toList();
-        Files.write(path, lines);
+        Files.write(path, lines, StandardCharsets.ISO_8859_1);
     }
 }
