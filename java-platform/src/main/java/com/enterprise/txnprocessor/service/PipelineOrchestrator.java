@@ -108,7 +108,19 @@ public class PipelineOrchestrator {
             );
 
             for (StageRunner stage : stages) {
-                StepResult result = stage.action().run();
+                StepResult result;
+                try {
+                    result = stage.action().run();
+                } catch (RuntimeException ex) {
+                    run.setStatus("FAILED");
+                    run.setAbortedAtStep(stage.programId());
+                    run.setFinalRc(maxRc);
+                    run.setStepResultsJson(serializeStepSummaries(executedSteps));
+                    run.setCompletedAt(Instant.now());
+                    batchRunRepository.save(run);
+                    log.error("Stage {} threw exception; batch marked FAILED", stage.programId(), ex);
+                    throw ex;
+                }
                 executedSteps.add(result);
                 if (result.reportContent() != null) {
                     reports.put(stage.programId(), result.reportContent());
