@@ -172,21 +172,32 @@ public class BatchController {
             @RequestBody(required = false) ImportFilesRequest request
     ) throws IOException {
         ensureBatchExists(batchRunId);
-        Path baseDir = Path.of(properties.getInputDir()).toAbsolutePath().normalize();
-        Path acctPath = resolveWithinInputDir(baseDir,
+        Path configuredInputDir = Path.of(properties.getInputDir()).normalize();
+        Path baseDir = configuredInputDir.toAbsolutePath().normalize();
+        Path acctPath = resolveWithinInputDir(configuredInputDir, baseDir,
                 request != null ? request.accountsFile() : null, "accounts.dat");
-        Path txnPath = resolveWithinInputDir(baseDir,
+        Path txnPath = resolveWithinInputDir(configuredInputDir, baseDir,
                 request != null ? request.transactionsFile() : null, "transactions.dat");
         FileImportAdapter.ImportCounts counts = fileImportAdapter.importBatchFiles(batchRunId, acctPath, txnPath);
         return new ImportFilesResponse(batchRunId, counts.accountsImported(), counts.transactionsImported());
     }
 
-    private Path resolveWithinInputDir(Path baseDir, String requestedPath, String defaultFilename) {
+    private Path resolveWithinInputDir(
+            Path configuredInputDir, Path baseDir, String requestedPath, String defaultFilename) {
         if (requestedPath == null || requestedPath.isBlank()) {
             return baseDir.resolve(defaultFilename).toAbsolutePath().normalize();
         }
-        Path direct = Path.of(requestedPath).toAbsolutePath().normalize();
-        Path candidate = direct.startsWith(baseDir) ? direct : baseDir.resolve(requestedPath);
+        Path req = Path.of(requestedPath);
+        Path candidate;
+        if (req.isAbsolute()) {
+            candidate = req;
+        } else if (!configuredInputDir.isAbsolute()
+                && !configuredInputDir.toString().isEmpty()
+                && req.normalize().startsWith(configuredInputDir)) {
+            candidate = req;
+        } else {
+            candidate = baseDir.resolve(req);
+        }
         Path normalized = candidate.toAbsolutePath().normalize();
         if (!normalized.startsWith(baseDir)) {
             throw new ResponseStatusException(
