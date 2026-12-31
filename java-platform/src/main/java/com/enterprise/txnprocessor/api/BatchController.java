@@ -166,16 +166,26 @@ public class BatchController {
             @RequestBody(required = false) ImportFilesRequest request
     ) throws IOException {
         ensureBatchExists(batchRunId);
-        Path defaultDir = Path.of(properties.getInputDir());
-        Path acctPath = (request != null && request.accountsFile() != null)
-                ? Path.of(request.accountsFile())
-                : defaultDir.resolve("accounts.dat");
-        Path txnPath = (request != null && request.transactionsFile() != null)
-                ? Path.of(request.transactionsFile())
-                : defaultDir.resolve("transactions.dat");
+        Path baseDir = Path.of(properties.getInputDir()).toAbsolutePath().normalize();
+        Path acctPath = resolveWithinInputDir(baseDir,
+                request != null ? request.accountsFile() : null, "accounts.dat");
+        Path txnPath = resolveWithinInputDir(baseDir,
+                request != null ? request.transactionsFile() : null, "transactions.dat");
         int accts = fileImportAdapter.importAccounts(batchRunId, acctPath);
         int txns = fileImportAdapter.importTransactions(batchRunId, txnPath);
         return new ImportFilesResponse(batchRunId, accts, txns);
+    }
+
+    private Path resolveWithinInputDir(Path baseDir, String requestedPath, String defaultFilename) {
+        Path candidate = (requestedPath == null || requestedPath.isBlank())
+                ? baseDir.resolve(defaultFilename)
+                : baseDir.resolve(requestedPath);
+        Path normalized = candidate.toAbsolutePath().normalize();
+        if (!normalized.startsWith(baseDir)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Import file path must stay within configured input directory");
+        }
+        return normalized;
     }
 
     @PostMapping("/{batchRunId}/run")
