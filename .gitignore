@@ -5,6 +5,8 @@ bin/
 data/input/
 data/work/
 data/output/
+java-platform/target/
+java-platform/data/
 
 # GnuCOBOL intermediate files
 *.o
