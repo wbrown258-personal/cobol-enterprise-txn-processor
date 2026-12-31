@@ -8,5 +8,6 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
     List<TransactionEntity> findByBatchRunIdOrderByLineOrderAsc(String batchRunId);
     List<TransactionEntity> findByBatchRunIdAndStatusOrderByLineOrderAsc(String batchRunId, String status);
     boolean existsByBatchRunIdAndSequenceNumAndStatus(String batchRunId, long sequenceNum, String status);
+    boolean existsByBatchRunIdAndSequenceNumAndSequenceSeenTrue(String batchRunId, long sequenceNum);
     long countByBatchRunId(String batchRunId);
 }

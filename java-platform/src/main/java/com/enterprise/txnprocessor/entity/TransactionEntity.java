@@ -74,6 +74,9 @@ public class TransactionEntity {
     @Column(name = "checksum", length = 16, nullable = false)
     private String checksum;
 
+    @Column(name = "sequence_seen", nullable = false)
+    private boolean sequenceSeen;
+
     public static TransactionEntity fromRecord(String batchRunId, int lineOrder, TransactionRecord r) {
         TransactionEntity e = new TransactionEntity();
         e.batchRunId = batchRunId;
@@ -145,4 +148,6 @@ public class TransactionEntity {
     public void setBatchId(int batchId) { this.batchId = batchId; }
     public String getChecksum() { return checksum; }
     public void setChecksum(String checksum) { this.checksum = checksum; }
+    public boolean isSequenceSeen() { return sequenceSeen; }
+    public void setSequenceSeen(boolean sequenceSeen) { this.sequenceSeen = sequenceSeen; }
 }

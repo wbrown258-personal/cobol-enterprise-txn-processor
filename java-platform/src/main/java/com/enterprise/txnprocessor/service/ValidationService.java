@@ -168,10 +168,11 @@ public class ValidationService {
             return new ValidationError("E05", "E", "Invalid or unsupported currency code", "Y");
         }
 
-        // 4600-CHECK-DUPLICATE (DB-backed, horizontal-safe)
-        if (transactionRepository.existsByBatchRunIdAndSequenceNumAndStatus(batchRunId, txn.getSequenceNum(), "V")) {
+        // 4600-CHECK-DUPLICATE (DB-backed, horizontal-safe; recorded before 4700-VALIDATE-BUSINESS-RULES as in COBOL)
+        if (transactionRepository.existsByBatchRunIdAndSequenceNumAndSequenceSeenTrue(batchRunId, txn.getSequenceNum())) {
             return new ValidationError("E06", "W", "Duplicate transaction sequence number detected", "N");
         }
+        txn.setSequenceSeen(true);
 
         // 4700-VALIDATE-BUSINESS-RULES (ADJ requires non-blank reason code; COBOL emits E08-ZERO)
         if ("ADJ".equals(txn.getType()) && (txn.getReasonCode() == null || txn.getReasonCode().isBlank())) {
