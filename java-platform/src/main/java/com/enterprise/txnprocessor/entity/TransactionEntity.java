@@ -74,7 +74,7 @@ public class TransactionEntity {
     @Column(name = "checksum", length = 16, nullable = false)
     private String checksum;
 
-    @Column(name = "sequence_seen", nullable = false)
+    @Column(name = "sequence_seen", nullable = false, columnDefinition = "boolean default false")
     private boolean sequenceSeen;
 
     public static TransactionEntity fromRecord(String batchRunId, int lineOrder, TransactionRecord r) {
