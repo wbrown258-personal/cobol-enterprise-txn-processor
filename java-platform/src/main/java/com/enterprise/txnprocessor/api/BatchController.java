@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -94,6 +95,7 @@ public class BatchController {
     }
 
     @PostMapping("/{batchRunId}/accounts")
+    @Transactional(rollbackFor = Exception.class)
     public ResponseEntity<Map<String, Object>> submitAccounts(
             @PathVariable String batchRunId,
             @Valid @RequestBody List<AccountSubmission> submissions
@@ -130,6 +132,7 @@ public class BatchController {
     }
 
     @PostMapping("/{batchRunId}/transactions")
+    @Transactional(rollbackFor = Exception.class)
     public ResponseEntity<Map<String, Object>> submitTransactions(
             @PathVariable String batchRunId,
             @Valid @RequestBody List<TransactionSubmission> submissions
@@ -173,9 +176,8 @@ public class BatchController {
                 request != null ? request.accountsFile() : null, "accounts.dat");
         Path txnPath = resolveWithinInputDir(baseDir,
                 request != null ? request.transactionsFile() : null, "transactions.dat");
-        int accts = fileImportAdapter.importAccounts(batchRunId, acctPath);
-        int txns = fileImportAdapter.importTransactions(batchRunId, txnPath);
-        return new ImportFilesResponse(batchRunId, accts, txns);
+        FileImportAdapter.ImportCounts counts = fileImportAdapter.importBatchFiles(batchRunId, acctPath, txnPath);
+        return new ImportFilesResponse(batchRunId, counts.accountsImported(), counts.transactionsImported());
     }
 
     private Path resolveWithinInputDir(Path baseDir, String requestedPath, String defaultFilename) {

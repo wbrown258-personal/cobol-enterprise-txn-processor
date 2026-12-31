@@ -39,7 +39,16 @@ public class FileImportAdapter {
         this.transactionRepository = transactionRepository;
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
+    public ImportCounts importBatchFiles(String batchRunId, Path accountsFile, Path transactionsFile) throws IOException {
+        int accounts = importAccounts(batchRunId, accountsFile);
+        int transactions = importTransactions(batchRunId, transactionsFile);
+        return new ImportCounts(accounts, transactions);
+    }
+
+    public record ImportCounts(int accountsImported, int transactionsImported) {}
+
+    @Transactional(rollbackFor = Exception.class)
     public int importAccounts(String batchRunId, Path accountsFile) throws IOException {
         List<AccountRecord> records = accountCodec.readFile(accountsFile);
         int order = (int) accountRepository.countByBatchRunId(batchRunId);
@@ -51,7 +60,7 @@ public class FileImportAdapter {
         return records.size();
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public int importTransactions(String batchRunId, Path transactionsFile) throws IOException {
         List<TransactionRecord> records = transactionCodec.readFile(transactionsFile);
         int order = (int) transactionRepository.countByBatchRunId(batchRunId);
