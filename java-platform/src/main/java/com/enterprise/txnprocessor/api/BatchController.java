@@ -191,7 +191,11 @@ public class BatchController {
     @PostMapping("/{batchRunId}/run")
     public PipelineOrchestrator.PipelineExecutionResult runBatch(@PathVariable String batchRunId) {
         ensureBatchExists(batchRunId);
-        return orchestrator.runPipeline(batchRunId);
+        try {
+            return orchestrator.runPipeline(batchRunId);
+        } catch (IllegalStateException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
+        }
     }
 
     @GetMapping("/{batchRunId}/accounts")

@@ -79,9 +79,14 @@ public class PipelineOrchestrator {
             BatchRunEntity run = batchRunRepository.findById(batchRunId).orElseGet(() -> {
                 BatchRunEntity e = new BatchRunEntity();
                 e.setBatchRunId(batchRunId);
+                e.setStatus("CREATED");
                 e.setCreatedAt(Instant.now());
                 return e;
             });
+            if (!"CREATED".equals(run.getStatus())) {
+                throw new IllegalStateException(
+                        "Batch run " + batchRunId + " cannot be executed again (current status: " + run.getStatus() + ")");
+            }
             run.setRunDate(runDate);
             run.setRunTime(runTime);
             run.setStatus("RUNNING");
