@@ -101,8 +101,10 @@ class RegulatoryAndAuditServiceTest {
     @Test
     void hmacFeatureFlagDetectsAmountTampering() {
         boolean prev = properties.getAudit().isHmacEnabled();
+        String prevSecret = properties.getAudit().getHmacSecret();
         try {
             properties.getAudit().setHmacEnabled(true);
+            properties.getAudit().setHmacSecret("test-hmac-secret-key-for-unit-test");
             String runId = UUID.randomUUID().toString();
             AuditEntity src = new AuditEntity();
             src.setBatchRunId(runId);
@@ -136,6 +138,7 @@ class RegulatoryAndAuditServiceTest {
             assertThat(tampered.returnCode()).isEqualTo(12);
         } finally {
             properties.getAudit().setHmacEnabled(prev);
+            properties.getAudit().setHmacSecret(prevSecret);
         }
     }
 }

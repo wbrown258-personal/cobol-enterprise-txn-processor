@@ -72,7 +72,7 @@ public class PipelineProperties {
 
     public static class AuditProperties {
         private boolean hmacEnabled = false;
-        private String hmacSecret = "change-me-in-production";
+        private String hmacSecret = "";
 
         public boolean isHmacEnabled() {
             return hmacEnabled;

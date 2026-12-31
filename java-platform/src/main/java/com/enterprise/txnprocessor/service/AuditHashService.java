@@ -63,12 +63,17 @@ public class AuditHashService {
             String amount,
             String prevHmac
     ) {
+        String secret = properties.getAudit().getHmacSecret();
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalStateException(
+                    "pipeline.audit.hmac-secret must be configured when pipeline.audit.hmac-enabled is true");
+        }
         String payload = sequenceNum + "|" + programId + "|" + actionCode + "|"
                 + txnSequence + "|" + accountNum + "|" + amount + "|" + (prevHmac == null ? "" : prevHmac);
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             SecretKeySpec key = new SecretKeySpec(
-                    properties.getAudit().getHmacSecret().getBytes(StandardCharsets.UTF_8),
+                    secret.getBytes(StandardCharsets.UTF_8),
                     "HmacSHA256"
             );
             mac.init(key);

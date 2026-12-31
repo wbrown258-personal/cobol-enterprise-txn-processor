@@ -39,4 +39,4 @@ pipeline:
   cobol-band1-interest-quirk: ${PIPELINE_COBOL_BAND1_INTEREST_QUIRK:false}
   audit:
     hmac-enabled: ${PIPELINE_AUDIT_HMAC_ENABLED:false}
-    hmac-secret: ${PIPELINE_AUDIT_HMAC_SECRET:change-me-in-production}
+    hmac-secret: ${PIPELINE_AUDIT_HMAC_SECRET:}
