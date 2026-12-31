@@ -60,7 +60,7 @@ public class JournalEntryCodec {
 
     public void writeFile(Path path, List<JournalEntry> records) throws IOException {
         Files.createDirectories(path.getParent());
-        List<String> lines = records.stream().map(this::format).toList();
-        Files.write(path, lines, StandardCharsets.ISO_8859_1);
+        String content = records.stream().map(this::format).reduce("", (a, b) -> a + b + System.lineSeparator());
+        Files.write(path, content.getBytes(StandardCharsets.ISO_8859_1));
     }
 }
