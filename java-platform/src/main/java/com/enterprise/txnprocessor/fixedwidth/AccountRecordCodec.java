@@ -76,7 +76,10 @@ public class AccountRecordCodec {
 
     public void writeFile(Path path, List<AccountRecord> records) throws IOException {
         Files.createDirectories(path.getParent());
-        String content = records.stream().map(this::format).reduce("", (a, b) -> a + b + System.lineSeparator());
-        Files.write(path, content.getBytes(StandardCharsets.ISO_8859_1));
+        StringBuilder sb = new StringBuilder(records.size() * (RECORD_LENGTH + System.lineSeparator().length()));
+        for (AccountRecord record : records) {
+            sb.append(format(record)).append(System.lineSeparator());
+        }
+        Files.write(path, sb.toString().getBytes(StandardCharsets.ISO_8859_1));
     }
 }
