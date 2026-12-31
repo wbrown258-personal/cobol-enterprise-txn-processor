@@ -107,15 +107,20 @@ mvn test
 `CobolGoldenFileParityTest` compiles and runs the real COBOL pipeline (`GENDATA0` + `scripts/run-pipeline.sh`) with `cobc`, feeds the exact generated `accounts.dat` and `transactions.dat` into the Java Spring Boot platform, and verifies line-for-line parity across all 4 reports (`validation-errors.rpt`, `reconciliation.rpt`, `regulatory-reports.rpt`, `audit-integrity.rpt`), `master-audit-trail.dat`, all 29 updated account balances, and all 6 step return codes.
 
 ### Run Locally (H2 or PostgreSQL)
+The application fails fast at startup unless an OAuth2/OIDC JWT issuer or JWK Set URI is configured:
 ```bash
 # Default (in-memory H2)
+SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=https://idp.example.com/oauth2/default \
+SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES=txn-processor \
 mvn spring-boot:run
 
 # PostgreSQL profile
 SPRING_PROFILES_ACTIVE=postgres \
-DB_URL=jdbc:postgresql://localhost:5432/txnprocessor \
-DB_USERNAME=txnprocessor \
-DB_PASSWORD=secret \
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/txnprocessor \
+SPRING_DATASOURCE_USERNAME=txnprocessor \
+SPRING_DATASOURCE_PASSWORD=secret \
+SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=https://idp.example.com/oauth2/default \
+SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES=txn-processor \
 mvn spring-boot:run
 ```
 
@@ -123,12 +128,16 @@ mvn spring-boot:run
 ```bash
 cd java-platform
 docker build -t enterprise/txn-processor:1.0.0 .
-docker run -p 8080:8080 enterprise/txn-processor:1.0.0
+docker run -p 8080:8080 \
+  -e SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=https://idp.example.com/oauth2/default \
+  -e SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES=txn-processor \
+  enterprise/txn-processor:1.0.0
 ```
 
 ### REST API Endpoints & OAuth2/JWT Authentication
 All `/api/v1/batches/**` endpoints are protected by Spring Security's stateless OAuth2/JWT Resource Server (`SecurityConfig`). Configure your OIDC/OAuth2 provider via standard Spring Boot environment variables:
-- `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI` (or `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI`)
+- `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI` (or `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI`) — required at startup
+- `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES` — expected JWT `aud` claim (defaults to `txn-processor`)
 
 Required JWT scopes:
 - `batch:read` (or `batch:write` / `batch:run` / `batch:admin`) — `GET /api/v1/batches`, `GET /api/v1/batches/{id}`, `GET /api/v1/batches/{id}/{accounts,transactions,errors,exceptions,audit}`
