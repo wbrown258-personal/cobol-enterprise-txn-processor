@@ -2,6 +2,7 @@ package com.enterprise.txnprocessor.service;
 
 import com.enterprise.txnprocessor.config.PipelineProperties;
 import com.enterprise.txnprocessor.fixedwidth.CobolFormatting;
+import jakarta.annotation.PostConstruct;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -33,6 +34,15 @@ public class AuditHashService {
 
     public AuditHashService(PipelineProperties properties) {
         this.properties = properties;
+    }
+
+    @PostConstruct
+    public void validateConfiguration() {
+        if (properties.getAudit().isHmacEnabled()
+                && (properties.getAudit().getHmacSecret() == null || properties.getAudit().getHmacSecret().isBlank())) {
+            throw new IllegalStateException(
+                    "pipeline.audit.hmac-secret must be configured when pipeline.audit.hmac-enabled is true");
+        }
     }
 
     /**

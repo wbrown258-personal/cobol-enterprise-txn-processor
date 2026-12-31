@@ -77,6 +77,12 @@ public class PipelineOrchestrator {
     public PipelineExecutionResult runPipeline(String batchRunId, String runDate, String runTime, Path exportDirOverride) {
         MDC.put("batchRunId", batchRunId);
         try {
+            if (properties.getAudit().isHmacEnabled()
+                    && (properties.getAudit().getHmacSecret() == null
+                    || properties.getAudit().getHmacSecret().isBlank())) {
+                throw new IllegalStateException(
+                        "pipeline.audit.hmac-secret must be configured when pipeline.audit.hmac-enabled is true");
+            }
             BatchRunEntity run = claimBatchRun(batchRunId, runDate, runTime);
 
             List<StepResult> executedSteps = new ArrayList<>();
