@@ -50,16 +50,16 @@ export interface AccountEntity {
   currency: string;
   openingBalance: number;
   currentBalance: number;
-  dailyDebits: number;
-  dailyCredits: number;
+  dailyDebitTotal: number;
+  dailyCreditTotal: number;
   dailyTxnCount: number;
-  dailyXfrUsed: number;
+  dailyXfrTotal: number;
   dailyXfrLimit: number;
   overdraftLimit: number;
   riskWeight: number;
   sectorCode: string;
   openDate: string;
-  lastActivityDate: string;
+  lastTxnDate: string;
   branchCode: string;
 }
 
@@ -68,8 +68,8 @@ export interface TransactionEntity {
   batchRunId: string;
   lineOrder: number;
   sequenceNum: number;
-  txnDate: string;
-  txnTime: string;
+  date: string;
+  time: string;
   type: string;
   sourceAccount: string;
   targetAccount: string;

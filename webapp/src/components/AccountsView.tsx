@@ -167,9 +167,9 @@ export function AccountsView({ accounts, canMutate, onAddAccount }: AccountsView
                         )}
                       </td>
                       <td className="px-4 py-3 text-right font-mono text-[11px] tabular-nums text-slate-400">
-                        <span className="text-rose-300">{formatCurrency(a.dailyDebits, a.currency)}</span>
+                        <span className="text-rose-300">{formatCurrency(a.dailyDebitTotal, a.currency)}</span>
                         {' / '}
-                        <span className="text-emerald-300">{formatCurrency(a.dailyCredits, a.currency)}</span>
+                        <span className="text-emerald-300">{formatCurrency(a.dailyCreditTotal, a.currency)}</span>
                       </td>
                       <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-400">
                         {formatCurrency(a.overdraftLimit, a.currency)}
