@@ -48,9 +48,9 @@ export function ErrorsExceptionsView({ errors, exceptions }: ErrorsExceptionsVie
               ) : (
                 errors.map((e) => (
                   <tr key={e.id} className="hover:bg-white/[0.02]">
-                    <td className="px-4 py-3 font-mono text-sky-300">{e.sourceProgram}</td>
+                    <td className="px-4 py-3 font-mono text-sky-300">{(e.programId || '').trim()}</td>
                     <td className="px-4 py-3 font-mono font-semibold text-rose-300">
-                      {e.errorCode.trim()}
+                      {(e.code || '').trim()}
                     </td>
                     <td className="px-4 py-3">
                       <span
@@ -58,17 +58,20 @@ export function ErrorsExceptionsView({ errors, exceptions }: ErrorsExceptionsVie
                           e.severity
                         )}`}
                       >
-                        {e.severity.trim()}
+                        {(e.severity || '').trim()}
                       </span>
                     </td>
                     <td className="px-4 py-3 font-mono text-slate-300 tabular-nums">
                       #{e.txnSequence}
                     </td>
-                    <td className="px-4 py-3 font-mono text-slate-200">{e.accountNum.trim()}</td>
+                    <td className="px-4 py-3 font-mono text-slate-200">
+                      {(e.sourceAccount || '').trim() || '—'}
+                      {(e.targetAccount || '').trim() ? ` → ${e.targetAccount.trim()}` : ''}
+                    </td>
                     <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-200">
                       {formatCurrency(e.amount)}
                     </td>
-                    <td className="px-4 py-3 text-slate-300">{e.message.trim()}</td>
+                    <td className="px-4 py-3 text-slate-300">{(e.description || '').trim()}</td>
                   </tr>
                 ))
               )}
@@ -100,9 +103,9 @@ export function ErrorsExceptionsView({ errors, exceptions }: ErrorsExceptionsVie
                 <th className="px-4 py-3">Type</th>
                 <th className="px-4 py-3">Severity</th>
                 <th className="px-4 py-3">Account</th>
-                <th className="px-4 py-3 text-right">Expected</th>
-                <th className="px-4 py-3 text-right">Actual</th>
-                <th className="px-4 py-3 text-right">Variance</th>
+                <th className="px-4 py-3 text-right">Observed</th>
+                <th className="px-4 py-3 text-right">Threshold</th>
+                <th className="px-4 py-3 text-right">Delta</th>
                 <th className="px-4 py-3">Description</th>
               </tr>
             </thead>
@@ -114,31 +117,37 @@ export function ErrorsExceptionsView({ errors, exceptions }: ErrorsExceptionsVie
                   </td>
                 </tr>
               ) : (
-                exceptions.map((ex) => (
-                  <tr key={ex.id} className="hover:bg-white/[0.02]">
-                    <td className="px-4 py-3 font-mono text-slate-200">{ex.exceptionType}</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${statusBadgeClass(
-                          ex.severity
-                        )}`}
-                      >
-                        {ex.severity}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 font-mono text-sky-300">{ex.accountNum.trim()}</td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-300">
-                      {formatCurrency(ex.expectedValue)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-200">
-                      {formatCurrency(ex.actualValue)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-amber-300">
-                      {formatCurrency(ex.variance)}
-                    </td>
-                    <td className="px-4 py-3 text-slate-300">{ex.description}</td>
-                  </tr>
-                ))
+                exceptions.map((ex) => {
+                  const delta = Number(ex.observedValue || 0) - Number(ex.thresholdValue || 0);
+                  return (
+                    <tr key={ex.id} className="hover:bg-white/[0.02]">
+                      <td className="px-4 py-3 font-mono text-slate-200">{ex.exceptionType}</td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${statusBadgeClass(
+                            ex.severity
+                          )}`}
+                        >
+                          {ex.severity}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 font-mono text-sky-300">
+                        {(ex.accountNum || '').trim()}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-200">
+                        {formatCurrency(ex.observedValue)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-300">
+                        {formatCurrency(ex.thresholdValue)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-amber-300">
+                        {delta >= 0 ? '+' : ''}
+                        {formatCurrency(delta)}
+                      </td>
+                      <td className="px-4 py-3 text-slate-300">{(ex.description || '').trim()}</td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

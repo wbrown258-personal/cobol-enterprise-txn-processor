@@ -105,28 +105,30 @@ export interface JournalEntryEntity {
 export interface ErrorEntity {
   id: number;
   batchRunId: string;
-  sourceProgram: string;
-  errorCode: string;
-  severity: string;
+  sequenceNum: number;
   txnSequence: number;
-  txnType: string;
-  accountNum: string;
+  date: string;
+  time: string;
+  code: string;
+  severity: string;
+  programId: string;
+  description: string;
+  sourceAccount: string;
+  targetAccount: string;
   amount: number;
-  message: string;
-  timestamp: string;
+  originalType: string;
   reprocessFlag: string;
 }
 
 export interface ExceptionEntity {
   id: number;
   batchRunId: string;
+  accountNum: string;
   exceptionType: string;
   severity: string;
-  accountNum: string;
-  expectedValue: number;
-  actualValue: number;
-  variance: number;
   description: string;
+  observedValue: number;
+  thresholdValue: number;
 }
 
 export interface AuditEntity {
