@@ -63,25 +63,25 @@ export function AuditView({ audit, stage, onChangeStage }: AuditViewProps) {
                     <td className="px-4 py-2.5 font-mono text-slate-400 tabular-nums">
                       #{a.sequenceNum}
                     </td>
-                    <td className="px-4 py-2.5 font-mono text-sky-300">{a.programId.trim()}</td>
+                    <td className="px-4 py-2.5 font-mono text-sky-300">{(a.programId || '').trim()}</td>
                     <td className="px-4 py-2.5">
                       <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[11px] text-slate-200">
-                        {a.actionCode.trim()}
+                        {(a.actionCode || '').trim()}
                       </span>
                     </td>
                     <td className="px-4 py-2.5 font-mono text-slate-300">
-                      {a.accountNum.trim() || '—'}
+                      {(a.accountNum || '').trim() || '—'}
                     </td>
                     <td className="px-4 py-2.5 text-right font-mono tabular-nums text-slate-200">
                       {formatCurrency(a.amount)}
                     </td>
                     <td className="max-w-xs truncate px-4 py-2.5 text-slate-400">
-                      {a.detail.trim()}
+                      {(a.description || '').trim()}
                     </td>
                     <td className="px-4 py-2.5 font-mono text-[11px] text-slate-400">
-                      <span className="text-slate-500">{a.prevHash.trim().slice(0, 8)}</span>
+                      <span className="text-slate-500">{(a.prevHash || '').trim().slice(0, 8)}</span>
                       <span className="mx-1 text-slate-600">→</span>
-                      <span className="text-emerald-300">{a.currHash.trim().slice(0, 12)}</span>
+                      <span className="text-emerald-300">{(a.currHash || '').trim().slice(0, 12)}</span>
                     </td>
                   </tr>
                 ))

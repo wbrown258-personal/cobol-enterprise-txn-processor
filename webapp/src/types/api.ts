@@ -136,18 +136,21 @@ export interface AuditEntity {
   batchRunId: string;
   stage: string;
   sequenceNum: number;
-  timestamp: string;
+  date: string;
+  time: string;
   programId: string;
   actionCode: string;
   txnSequence: number;
   accountNum: string;
   amount: number;
-  status: string;
+  beforeBalance: number;
+  afterBalance: number;
   operatorId: string;
-  detail: string;
+  description: string;
   prevHash: string;
   currHash: string;
-  hmacSignature: string | null;
+  chainStatus: string;
+  hmacHash: string | null;
 }
 
 export interface AccountSubmission {
