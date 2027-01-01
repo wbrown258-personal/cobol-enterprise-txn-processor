@@ -42,7 +42,7 @@ public class SecurityConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
-            @Value("${pipeline.cors.allowed-origins:http://localhost:5173,http://localhost:3000}")
+            @Value("${pipeline.cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000}")
             List<String> allowedOrigins
     ) {
         CorsConfiguration config = new CorsConfiguration();
