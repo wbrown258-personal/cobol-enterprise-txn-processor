@@ -29,6 +29,9 @@ public class BatchRunEntity {
     @Column(name = "step_results_json", columnDefinition = "TEXT")
     private String stepResultsJson;
 
+    @Column(name = "reports_json", columnDefinition = "TEXT")
+    private String reportsJson;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -49,6 +52,8 @@ public class BatchRunEntity {
     public void setAbortedAtStep(String abortedAtStep) { this.abortedAtStep = abortedAtStep; }
     public String getStepResultsJson() { return stepResultsJson; }
     public void setStepResultsJson(String stepResultsJson) { this.stepResultsJson = stepResultsJson; }
+    public String getReportsJson() { return reportsJson; }
+    public void setReportsJson(String reportsJson) { this.reportsJson = reportsJson; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getCompletedAt() { return completedAt; }

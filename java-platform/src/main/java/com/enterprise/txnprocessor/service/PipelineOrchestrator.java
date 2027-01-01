@@ -147,6 +147,7 @@ public class PipelineOrchestrator {
             run.setFinalRc(maxRc);
             run.setAbortedAtStep(abortedAt);
             run.setStepResultsJson(serializeStepSummaries(executedSteps));
+            run.setReportsJson(serializeReports(reports));
             run.setCompletedAt(Instant.now());
             batchRunRepository.save(run);
 
@@ -199,6 +200,14 @@ public class PipelineOrchestrator {
             return objectMapper.writeValueAsString(summaries);
         } catch (JsonProcessingException e) {
             return "[]";
+        }
+    }
+
+    private String serializeReports(Map<String, String> reports) {
+        try {
+            return objectMapper.writeValueAsString(reports);
+        } catch (JsonProcessingException e) {
+            return "{}";
         }
     }
 
