@@ -269,6 +269,17 @@ export default function App() {
     if (cleaned) {
       await refreshBatches();
       notify('success', 'Bearer JWT saved');
+    } else {
+      setBatches([]);
+      setSelectedBatchId(null);
+      setAccounts([]);
+      setTransactions([]);
+      setJournal([]);
+      setErrors([]);
+      setExceptions([]);
+      setAudit([]);
+      setReports({});
+      notify('success', 'Bearer JWT cleared');
     }
   }
 
