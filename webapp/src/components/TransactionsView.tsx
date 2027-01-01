@@ -11,6 +11,14 @@ interface TransactionsViewProps {
 
 const TXN_TYPES = ['ALL', 'DEP', 'WDR', 'XFR', 'FEE', 'INT', 'ADJ'];
 
+function currentDateTimeStrings(): { date: string; time: string } {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const date = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+  const time = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  return { date, time };
+}
+
 export function TransactionsView({
   transactions,
   canMutate,
@@ -27,20 +35,23 @@ export function TransactionsView({
     [transactions]
   );
 
-  const [form, setForm] = useState<TransactionSubmission>({
-    sequenceNum: nextSeq,
-    date: '20261231',
-    time: '120000',
-    type: 'DEP',
-    sourceAccount: 'ACCT00000001',
-    targetAccount: '',
-    amount: 25000,
-    currency: 'USD',
-    description: 'API WIRE DEPOSIT',
-    operatorId: 'OP001',
-    branchCode: 'NYC001',
-    reasonCode: '',
-    batchId: 1,
+  const [form, setForm] = useState<TransactionSubmission>(() => {
+    const { date, time } = currentDateTimeStrings();
+    return {
+      sequenceNum: nextSeq,
+      date,
+      time,
+      type: 'DEP',
+      sourceAccount: 'ACCT00000001',
+      targetAccount: '',
+      amount: 25000,
+      currency: 'USD',
+      description: 'API WIRE DEPOSIT',
+      operatorId: 'OP001',
+      branchCode: 'NYC001',
+      reasonCode: '',
+      batchId: 1,
+    };
   });
 
   const filtered = useMemo(() => {
@@ -59,7 +70,8 @@ export function TransactionsView({
   }, [transactions, query, typeFilter, statusFilter]);
 
   function openModal() {
-    setForm((prev) => ({ ...prev, sequenceNum: nextSeq }));
+    const { date, time } = currentDateTimeStrings();
+    setForm((prev) => ({ ...prev, sequenceNum: nextSeq, date, time }));
     setShowModal(true);
   }
 
@@ -264,11 +276,46 @@ export function TransactionsView({
                 />
               </div>
               <div>
+                <label className="text-slate-400">Date (YYYYMMDD)</label>
+                <input
+                  required
+                  maxLength={8}
+                  pattern="\d{8}"
+                  value={form.date}
+                  onChange={(e) => setForm({ ...form, date: e.target.value })}
+                  className="mt-1 w-full rounded-lg border border-white/[0.1] bg-surface px-3 py-2 font-mono text-slate-100 focus:border-sky-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400">Time (HHMMSS)</label>
+                <input
+                  required
+                  maxLength={6}
+                  pattern="\d{6}"
+                  value={form.time}
+                  onChange={(e) => setForm({ ...form, time: e.target.value })}
+                  className="mt-1 w-full rounded-lg border border-white/[0.1] bg-surface px-3 py-2 font-mono text-slate-100 focus:border-sky-500 focus:outline-none"
+                />
+              </div>
+              <div>
                 <label className="text-slate-400">Operator ID (max 8)</label>
                 <input
                   maxLength={8}
                   value={form.operatorId || ''}
                   onChange={(e) => setForm({ ...form, operatorId: e.target.value })}
+                  className="mt-1 w-full rounded-lg border border-white/[0.1] bg-surface px-3 py-2 font-mono text-slate-100 focus:border-sky-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400">
+                  Reason Code (max 4{form.type === 'ADJ' ? ', required for ADJ' : ''})
+                </label>
+                <input
+                  maxLength={4}
+                  required={form.type === 'ADJ'}
+                  placeholder={form.type === 'ADJ' ? 'e.g. CORR' : 'Optional'}
+                  value={form.reasonCode || ''}
+                  onChange={(e) => setForm({ ...form, reasonCode: e.target.value })}
                   className="mt-1 w-full rounded-lg border border-white/[0.1] bg-surface px-3 py-2 font-mono text-slate-100 focus:border-sky-500 focus:outline-none"
                 />
               </div>
