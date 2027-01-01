@@ -1,6 +1,9 @@
 package com.enterprise.txnprocessor.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.time.Instant;
@@ -11,12 +14,15 @@ import java.util.Map;
 import javax.crypto.Mac;
 import javax.crypto.SecretKey;
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Local development-only token minter for the web UI when running with SPRING_PROFILES_ACTIVE=dev.
+ * Restricted to loopback clients and non-admin batch scopes.
  */
 @RestController
 @Profile("dev")
@@ -24,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class DevAuthController {
 
     private static final Base64.Encoder B64_URL = Base64.getUrlEncoder().withoutPadding();
+    private static final String DEV_SCOPES = "batch:read batch:write batch:run";
 
     private final SecretKey devJwtSigningKey;
     private final ObjectMapper objectMapper;
@@ -34,7 +41,11 @@ public class DevAuthController {
     }
 
     @PostMapping("/token")
-    public Map<String, Object> issueDevToken() throws Exception {
+    public Map<String, Object> issueDevToken(HttpServletRequest request) throws Exception {
+        if (!isLoopback(request.getRemoteAddr())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Dev token endpoint is loopback-only");
+        }
+
         Instant now = Instant.now();
         Instant exp = now.plusSeconds(3600);
 
@@ -45,7 +56,7 @@ public class DevAuthController {
         claims.put("sub", "dev-operator");
         claims.put("iss", "txn-processor-dev");
         claims.put("aud", List.of("txn-processor"));
-        claims.put("scope", "batch:read batch:write batch:run batch:admin");
+        claims.put("scope", DEV_SCOPES);
         claims.put("iat", now.getEpochSecond());
         claims.put("exp", exp.getEpochSecond());
 
@@ -57,8 +68,19 @@ public class DevAuthController {
                 "access_token", signingInput + "." + signature,
                 "token_type", "Bearer",
                 "expires_in", 3600,
-                "scope", "batch:read batch:write batch:run batch:admin"
+                "scope", DEV_SCOPES
         );
+    }
+
+    private static boolean isLoopback(String remoteAddr) {
+        if (remoteAddr == null || remoteAddr.isBlank()) {
+            return false;
+        }
+        try {
+            return InetAddress.getByName(remoteAddr).isLoopbackAddress();
+        } catch (UnknownHostException e) {
+            return false;
+        }
     }
 
     private byte[] sign(String input) throws GeneralSecurityException {
