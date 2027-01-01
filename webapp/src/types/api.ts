@@ -90,15 +90,15 @@ export interface JournalEntryEntity {
   batchRunId: string;
   entryNum: number;
   postingNum: number | null;
-  postingDate: string;
+  date: string;
+  time: string;
   txnSequence: number;
-  txnType: string;
+  entryType: string;
   debitAccount: string;
   creditAccount: string;
   amount: number;
-  currency: string;
   description: string;
-  batchId: number;
+  programId: string;
   status: string;
 }
 

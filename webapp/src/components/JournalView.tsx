@@ -55,16 +55,16 @@ export function JournalView({ journal }: JournalViewProps) {
                     </td>
                     <td className="px-4 py-3">
                       <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[11px] text-slate-300">
-                        {j.txnType.trim()}
+                        {(j.entryType || '').trim()}
                       </span>
                     </td>
-                    <td className="px-4 py-3 font-mono text-rose-300">{j.debitAccount.trim()}</td>
-                    <td className="px-4 py-3 font-mono text-emerald-300">{j.creditAccount.trim()}</td>
+                    <td className="px-4 py-3 font-mono text-rose-300">{(j.debitAccount || '').trim()}</td>
+                    <td className="px-4 py-3 font-mono text-emerald-300">{(j.creditAccount || '').trim()}</td>
                     <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-slate-100">
-                      {formatCurrency(j.amount, j.currency)}
+                      {formatCurrency(j.amount)}
                     </td>
                     <td className="max-w-xs truncate px-4 py-3 text-slate-400">
-                      {j.description.trim()}
+                      {(j.description || '').trim()}
                     </td>
                   </tr>
                 ))
