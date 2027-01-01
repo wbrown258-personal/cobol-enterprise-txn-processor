@@ -7,6 +7,9 @@ data/work/
 data/output/
 java-platform/target/
 java-platform/data/
+webapp/node_modules/
+webapp/dist/
+*.tsbuildinfo
 
 # GnuCOBOL intermediate files
 *.o

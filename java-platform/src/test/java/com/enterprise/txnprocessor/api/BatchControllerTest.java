@@ -134,6 +134,16 @@ class BatchControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(5));
 
+        mockMvc.perform(get("/api/v1/batches/{id}/journal", batchRunId)
+                        .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_batch:read"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+
+        mockMvc.perform(get("/api/v1/batches/{id}/reports", batchRunId)
+                        .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_batch:read"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.RECON00").isNotEmpty());
+
         // Repeated /run on already-completed batch returns 409 Conflict
         mockMvc.perform(post("/api/v1/batches/{id}/run", batchRunId).with(adminJwt))
                 .andExpect(status().isConflict());

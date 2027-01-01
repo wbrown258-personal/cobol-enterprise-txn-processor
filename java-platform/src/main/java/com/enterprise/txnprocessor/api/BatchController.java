@@ -12,6 +12,8 @@ import com.enterprise.txnprocessor.fixedwidth.FileImportAdapter;
 import com.enterprise.txnprocessor.repository.*;
 import com.enterprise.txnprocessor.service.AuditService;
 import com.enterprise.txnprocessor.service.PipelineOrchestrator;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Valid;
 import java.io.IOException;
@@ -41,33 +43,39 @@ public class BatchController {
     private final BatchRunRepository batchRunRepository;
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
+    private final JournalEntryRepository journalEntryRepository;
     private final ErrorRepository errorRepository;
     private final ExceptionRepository exceptionRepository;
     private final AuditRepository auditRepository;
     private final FileImportAdapter fileImportAdapter;
     private final PipelineOrchestrator orchestrator;
     private final PipelineProperties properties;
+    private final ObjectMapper objectMapper;
 
     public BatchController(
             BatchRunRepository batchRunRepository,
             AccountRepository accountRepository,
             TransactionRepository transactionRepository,
+            JournalEntryRepository journalEntryRepository,
             ErrorRepository errorRepository,
             ExceptionRepository exceptionRepository,
             AuditRepository auditRepository,
             FileImportAdapter fileImportAdapter,
             PipelineOrchestrator orchestrator,
-            PipelineProperties properties
+            PipelineProperties properties,
+            ObjectMapper objectMapper
     ) {
         this.batchRunRepository = batchRunRepository;
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
+        this.journalEntryRepository = journalEntryRepository;
         this.errorRepository = errorRepository;
         this.exceptionRepository = exceptionRepository;
         this.auditRepository = auditRepository;
         this.fileImportAdapter = fileImportAdapter;
         this.orchestrator = orchestrator;
         this.properties = properties;
+        this.objectMapper = objectMapper;
     }
 
     @PostMapping
@@ -232,6 +240,26 @@ public class BatchController {
             return transactionRepository.findByBatchRunIdAndStatusOrderByLineOrderAsc(batchRunId, status);
         }
         return transactionRepository.findByBatchRunIdOrderByLineOrderAsc(batchRunId);
+    }
+
+    @GetMapping("/{batchRunId}/journal")
+    public List<JournalEntryEntity> getJournalEntries(@PathVariable String batchRunId) {
+        ensureBatchExists(batchRunId);
+        return journalEntryRepository.findByBatchRunIdOrderByEntryNumAsc(batchRunId);
+    }
+
+    @GetMapping("/{batchRunId}/reports")
+    public Map<String, String> getReports(@PathVariable String batchRunId) {
+        BatchRunEntity run = batchRunRepository.findById(batchRunId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Batch run not found"));
+        if (run.getReportsJson() == null || run.getReportsJson().isBlank()) {
+            return Map.of();
+        }
+        try {
+            return objectMapper.readValue(run.getReportsJson(), new TypeReference<>() {});
+        } catch (IOException e) {
+            return Map.of();
+        }
     }
 
     @GetMapping("/{batchRunId}/errors")
